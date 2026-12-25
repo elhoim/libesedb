@@ -1425,7 +1425,9 @@ int libesedb_page_tree_get_get_first_leaf_page_number(
 	}
 	while( safe_leaf_page_number != 0 )
 	{
-		if( number_of_leaf_pages > LIBESEDB_MAXIMUM_NUMBER_OF_LEAF_PAGES )
+		/* A page can only be part of the leaf pages once
+		 */
+		if( (uint32_t) number_of_leaf_pages > page_tree->io_handle->last_page_number )
 		{
 			libcerror_error_set(
 			 error,
@@ -1755,7 +1757,9 @@ int libesedb_page_tree_get_number_of_leaf_values(
 		}
 		while( leaf_page_number != 0 )
 		{
-			if( number_of_leaf_pages > LIBESEDB_MAXIMUM_NUMBER_OF_LEAF_PAGES )
+			/* A page can only be part of the leaf pages once
+			 */
+			if( (uint32_t) number_of_leaf_pages > page_tree->io_handle->last_page_number )
 			{
 				libcerror_error_set(
 				 error,
