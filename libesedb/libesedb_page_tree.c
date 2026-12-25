@@ -1425,7 +1425,9 @@ int libesedb_page_tree_get_get_first_leaf_page_number(
 	}
 	while( safe_leaf_page_number != 0 )
 	{
-		if( number_of_leaf_pages > LIBESEDB_MAXIMUM_NUMBER_OF_LEAF_PAGES )
+		/* A page can only be part of the leaf pages once
+		 */
+		if( (uint32_t) number_of_leaf_pages > page_tree->io_handle->last_page_number )
 		{
 			libcerror_error_set(
 			 error,
@@ -1706,7 +1708,9 @@ int libesedb_page_tree_get_number_of_leaf_values(
 	libesedb_leaf_page_descriptor_t *leaf_page_descriptor          = NULL;
 	libesedb_page_t *page                                          = NULL;
 	static char *function                                          = "libesedb_page_tree_get_number_of_leaf_values";
+	uint32_t check_page_number                                     = 0;
 	uint32_t leaf_page_number                                      = 0;
+	uint32_t next_check_page_index                                 = 0;
 	uint32_t page_flags                                            = 0;
 	int number_of_leaf_pages                                       = 0;
 	int safe_number_of_leaf_values                                 = 0;
@@ -1755,7 +1759,9 @@ int libesedb_page_tree_get_number_of_leaf_values(
 		}
 		while( leaf_page_number != 0 )
 		{
-			if( number_of_leaf_pages > LIBESEDB_MAXIMUM_NUMBER_OF_LEAF_PAGES )
+			/* A page can only be part of the leaf pages once
+			 */
+			if( (uint32_t) number_of_leaf_pages > page_tree->io_handle->last_page_number )
 			{
 				libcerror_error_set(
 				 error,
@@ -1765,6 +1771,26 @@ int libesedb_page_tree_get_number_of_leaf_values(
 				 function );
 
 				goto on_error;
+			}
+			/* Detect a loop in the leaf pages by comparing with an earlier page number,
+			 * which is replaced every time the number of leaf pages has doubled
+			 */
+			if( leaf_page_number == check_page_number )
+			{
+				libcerror_error_set(
+				 error,
+				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+				 LIBCERROR_RUNTIME_ERROR_VALUE_ALREADY_SET,
+				 "%s: invalid leaf page number: %" PRIu32 " value already read.",
+				 function,
+				 leaf_page_number );
+
+				goto on_error;
+			}
+			if( (uint32_t) number_of_leaf_pages >= next_check_page_index )
+			{
+				check_page_number     = leaf_page_number;
+				next_check_page_index = (uint32_t) number_of_leaf_pages * 2;
 			}
 #if ( SIZEOF_INT <= 4 )
 			if( leaf_page_number > (uint32_t) INT_MAX )
