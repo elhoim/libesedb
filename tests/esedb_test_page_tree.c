@@ -2843,6 +2843,73 @@ int esedb_test_page_tree_get_number_of_leaf_values(
 	 result,
 	 1 );
 
+	/* Test with a loop in the leaf pages: set next_page of the last page to 5
+	 * and use a large last page number, so that the loop itself must be detected
+	 */
+	byte_stream_copy_from_uint32_little_endian(
+	 &( image_data[ ( (size_t) ( last_page_number + 1 ) * 4096 ) + 20 ] ),
+	 5 );
+
+	result = libfcache_cache_empty(
+	          pages_cache,
+	          &error );
+
+	ESEDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libesedb_page_tree_initialize(
+	          &page_tree,
+	          io_handle,
+	          pages_vector,
+	          pages_cache,
+	          2,
+	          1,
+	          NULL,
+	          NULL,
+	          &error );
+
+	ESEDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	last_page_number = io_handle->last_page_number;
+
+	io_handle->last_page_number = (uint32_t) INT_MAX;
+
+	result = libesedb_page_tree_get_number_of_leaf_values(
+	          page_tree,
+	          file_io_handle,
+	          &number_of_leaf_values,
+	          &error );
+
+	io_handle->last_page_number = last_page_number;
+
+	ESEDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	ESEDB_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = libesedb_page_tree_free(
+	          &page_tree,
+	          &error );
+
+	ESEDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
 	result = libfcache_cache_free(
 	          &pages_cache,
 	          &error );
