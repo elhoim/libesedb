@@ -1915,6 +1915,7 @@ int libesedb_page_tree_get_leaf_value_by_index_from_page(
      int leaf_value_index,
      libesedb_data_definition_t **data_definition,
      int *current_leaf_value_index,
+     uint32_t *number_of_pages_read,
      int recursion_depth,
      libcerror_error_t **error )
 {
@@ -1969,6 +1970,17 @@ int libesedb_page_tree_get_leaf_value_by_index_from_page(
 		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
 		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
 		 "%s: invalid current leaf value index.",
+		 function );
+
+		return( -1 );
+	}
+	if( number_of_pages_read == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid number of pages read.",
 		 function );
 
 		return( -1 );
@@ -2244,6 +2256,22 @@ int libesedb_page_tree_get_leaf_value_by_index_from_page(
 			if( ( child_page_number > 0 )
 			 && ( child_page_number <= page_tree->io_handle->last_page_number ) )
 			{
+				/* A page has one parent page, hence a lookup cannot read more pages than there are
+				 * in the file, unless different page values refer to the same child page
+				 */
+				if( *number_of_pages_read >= page_tree->io_handle->last_page_number )
+				{
+					libcerror_error_set(
+					 error,
+					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+					 LIBCERROR_RUNTIME_ERROR_VALUE_EXCEEDS_MAXIMUM,
+					 "%s: invalid number of pages read value exceeds maximum.",
+					 function );
+
+					goto on_error;
+				}
+				*number_of_pages_read += 1;
+
 				if( libfdata_vector_get_element_value_by_index(
 				     page_tree->pages_vector,
 				     (intptr_t *) file_io_handle,
@@ -2283,6 +2311,7 @@ int libesedb_page_tree_get_leaf_value_by_index_from_page(
 				     leaf_value_index,
 				     data_definition,
 				     current_leaf_value_index,
+				     number_of_pages_read,
 				     recursion_depth + 1,
 				     error ) != 1 )
 				{
@@ -2372,6 +2401,7 @@ int libesedb_page_tree_get_leaf_value_by_index(
 	libfcache_cache_t *base_page_cache                             = NULL;
 	static char *function                                          = "libesedb_page_tree_get_leaf_value_by_index";
 	uint32_t base_page_number                                      = 0;
+	uint32_t number_of_pages_read                                  = 0;
 	int current_leaf_value_index                                   = 0;
 	int number_of_leaf_values                                      = 0;
 	int result                                                     = 0;
@@ -2555,6 +2585,7 @@ int libesedb_page_tree_get_leaf_value_by_index(
 	     leaf_value_index,
 	     data_definition,
 	     &current_leaf_value_index,
+	     &number_of_pages_read,
 	     0,
 	     error ) != 1 )
 	{
@@ -2627,6 +2658,7 @@ int libesedb_page_tree_get_leaf_value_by_key_from_page(
      libesedb_page_t *page,
      libesedb_page_tree_key_t *leaf_value_key,
      libesedb_data_definition_t **data_definition,
+     uint32_t *number_of_pages_read,
      int recursion_depth,
      libcerror_error_t **error )
 {
@@ -2673,6 +2705,17 @@ int libesedb_page_tree_get_leaf_value_by_key_from_page(
 		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
 		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
 		 "%s: invalid data definition.",
+		 function );
+
+		return( -1 );
+	}
+	if( number_of_pages_read == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid number of pages read.",
 		 function );
 
 		return( -1 );
@@ -2982,6 +3025,22 @@ int libesedb_page_tree_get_leaf_value_by_key_from_page(
 			if( ( child_page_number > 0 )
 			 && ( child_page_number <= page_tree->io_handle->last_page_number ) )
 			{
+				/* A page has one parent page, hence a lookup cannot read more pages than there are
+				 * in the file, unless different page values refer to the same child page
+				 */
+				if( *number_of_pages_read >= page_tree->io_handle->last_page_number )
+				{
+					libcerror_error_set(
+					 error,
+					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+					 LIBCERROR_RUNTIME_ERROR_VALUE_EXCEEDS_MAXIMUM,
+					 "%s: invalid number of pages read value exceeds maximum.",
+					 function );
+
+					goto on_error;
+				}
+				*number_of_pages_read += 1;
+
 				if( libfdata_vector_get_element_value_by_index(
 				     page_tree->pages_vector,
 				     (intptr_t *) file_io_handle,
@@ -3020,6 +3079,7 @@ int libesedb_page_tree_get_leaf_value_by_key_from_page(
 				          child_page,
 				          leaf_value_key,
 				          data_definition,
+				          number_of_pages_read,
 				          recursion_depth + 1,
 				          error );
 
@@ -3125,6 +3185,7 @@ int libesedb_page_tree_get_leaf_value_by_key(
 	libesedb_page_t *root_page         = NULL;
 	libfcache_cache_t *root_page_cache = NULL;
 	static char *function              = "libesedb_page_tree_get_leaf_value_by_key";
+	uint32_t number_of_pages_read      = 0;
 	int result                         = 0;
 
 	if( page_tree == NULL )
@@ -3212,6 +3273,7 @@ int libesedb_page_tree_get_leaf_value_by_key(
 	          root_page,
 	          leaf_value_key,
 	          data_definition,
+	          &number_of_pages_read,
 	          0,
 	          error );
 
