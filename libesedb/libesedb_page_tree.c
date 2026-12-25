@@ -1436,7 +1436,7 @@ int libesedb_page_tree_get_get_first_leaf_page_number(
 
 			return( -1 );
 		}
-		page_offset = ( safe_leaf_page_number + 1 ) * page_tree->io_handle->page_size;
+		page_offset = ( (off64_t) safe_leaf_page_number + 1 ) * page_tree->io_handle->page_size;
 
 		if( libesedb_page_tree_check_if_page_block_first_read(
 		     page_tree,

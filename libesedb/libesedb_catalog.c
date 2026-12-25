@@ -811,7 +811,7 @@ int libesedb_catalog_read_file_io_handle(
 
 			return( -1 );
 		}
-		page_offset = ( leaf_page_number + 1 ) * catalog->page_tree->io_handle->page_size;
+		page_offset = ( (off64_t) leaf_page_number + 1 ) * catalog->page_tree->io_handle->page_size;
 
 		if( libesedb_page_tree_check_if_page_block_first_read(
 		     catalog->page_tree,
