@@ -1833,43 +1833,48 @@ int libesedb_page_tree_get_number_of_leaf_values(
 
 					goto on_error;
 				}
-				if( libesedb_leaf_page_descriptor_initialize(
-				     &leaf_page_descriptor,
-				     error ) != 1 )
+				/* A leaf page without values, such as one that only has defunct values, has no range
+				 * of leaf value indexes to look up
+				 */
+				if( safe_number_of_leaf_values > page_tree->number_of_leaf_values )
 				{
-					libcerror_error_set(
-					 error,
-					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-					 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
-					 "%s: unable to create leaf page descriptor.",
-					 function );
+					if( libesedb_leaf_page_descriptor_initialize(
+					     &leaf_page_descriptor,
+					     error ) != 1 )
+					{
+						libcerror_error_set(
+						 error,
+						 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+						 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
+						 "%s: unable to create leaf page descriptor.",
+						 function );
 
-					goto on_error;
+						goto on_error;
+					}
+					leaf_page_descriptor->page_number            = page->page_number;
+					leaf_page_descriptor->first_leaf_value_index = page_tree->number_of_leaf_values;
+					leaf_page_descriptor->last_leaf_value_index  = safe_number_of_leaf_values - 1;
+
+					if( libcdata_btree_insert_value(
+					     page_tree->leaf_page_descriptors_tree,
+					     &value_index,
+					     (intptr_t *) leaf_page_descriptor,
+					     (int (*)(intptr_t *, intptr_t *, libcerror_error_t **)) &libesedb_leaf_page_descriptor_compare,
+					     &upper_node,
+					     (intptr_t **) &existing_leaf_page_descriptor,
+					     error ) != 1 )
+					{
+						libcerror_error_set(
+						 error,
+						 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+						 LIBCERROR_RUNTIME_ERROR_APPEND_FAILED,
+						 "%s: unable insert leaf page descriptor into tree.",
+						 function );
+
+						goto on_error;
+					}
+					leaf_page_descriptor = NULL;
 				}
-				leaf_page_descriptor->page_number            = page->page_number;
-				leaf_page_descriptor->first_leaf_value_index = page_tree->number_of_leaf_values;
-				leaf_page_descriptor->last_leaf_value_index  = safe_number_of_leaf_values - 1;
-
-				if( libcdata_btree_insert_value(
-				     page_tree->leaf_page_descriptors_tree,
-				     &value_index,
-				     (intptr_t *) leaf_page_descriptor,
-				     (int (*)(intptr_t *, intptr_t *, libcerror_error_t **)) &libesedb_leaf_page_descriptor_compare,
-				     &upper_node,
-				     (intptr_t **) &existing_leaf_page_descriptor,
-				     error ) != 1 )
-				{
-					libcerror_error_set(
-					 error,
-					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-					 LIBCERROR_RUNTIME_ERROR_APPEND_FAILED,
-					 "%s: unable insert leaf page descriptor into tree.",
-					 function );
-
-					goto on_error;
-				}
-				leaf_page_descriptor = NULL;
-
 				page_tree->number_of_leaf_values = safe_number_of_leaf_values;
 			}
 			if( libesedb_page_get_next_page_number(
