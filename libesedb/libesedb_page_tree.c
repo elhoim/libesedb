@@ -2370,6 +2370,7 @@ int libesedb_page_tree_get_leaf_value_by_index(
 	libesedb_leaf_page_descriptor_t *leaf_page_descriptor          = NULL;
 	libesedb_page_t *base_page                                     = NULL;
 	libfcache_cache_t *base_page_cache                             = NULL;
+	libfcache_cache_t *root_page_cache                             = NULL;
 	static char *function                                          = "libesedb_page_tree_get_leaf_value_by_index";
 	uint32_t base_page_number                                      = 0;
 	int current_leaf_value_index                                   = 0;
@@ -2482,6 +2483,10 @@ int libesedb_page_tree_get_leaf_value_by_index(
 		}
 		current_leaf_value_index = existing_leaf_page_descriptor->first_leaf_value_index;
 		base_page_number         = existing_leaf_page_descriptor->page_number;
+
+		/* A leaf page has no child pages that can invalidate it in the pages cache
+		 */
+		base_page_cache = page_tree->pages_cache;
 	}
 	if( libesedb_leaf_page_descriptor_free(
 	     &leaf_page_descriptor,
@@ -2496,22 +2501,26 @@ int libesedb_page_tree_get_leaf_value_by_index(
 
 		goto on_error;
 	}
-	/* Use a local cache to prevent cache invalidation of the root page
-	 * when reading child pages.
-	 */
-	if( libfcache_cache_initialize(
-	     &base_page_cache,
-	     1,
-	     error ) != 1 )
+	if( base_page_cache == NULL )
 	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-		 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
-		 "%s: unable to create base page cache.",
-		 function );
+		/* Use a local cache to prevent cache invalidation of the root page
+		 * when reading child pages.
+		 */
+		if( libfcache_cache_initialize(
+		     &root_page_cache,
+		     1,
+		     error ) != 1 )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+			 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
+			 "%s: unable to create root page cache.",
+			 function );
 
-		goto on_error;
+			goto on_error;
+		}
+		base_page_cache = root_page_cache;
 	}
 	if( libfdata_vector_get_element_value_by_index(
 	     page_tree->pages_vector,
@@ -2580,18 +2589,21 @@ int libesedb_page_tree_get_leaf_value_by_index(
 
 		goto on_error;
 	}
-	if( libfcache_cache_free(
-	     &base_page_cache,
-	     error ) != 1 )
+	if( root_page_cache != NULL )
 	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-		 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
-		 "%s: unable to free base page cache.",
-		 function );
+		if( libfcache_cache_free(
+		     &root_page_cache,
+		     error ) != 1 )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+			 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
+			 "%s: unable to free root page cache.",
+			 function );
 
-		goto on_error;
+			goto on_error;
+		}
 	}
 	return( 1 );
 
@@ -2608,10 +2620,10 @@ on_error:
 		 &leaf_page_descriptor,
 		 NULL );
 	}
-	if( base_page_cache != NULL )
+	if( root_page_cache != NULL )
 	{
 		libfcache_cache_free(
-		 &base_page_cache,
+		 &root_page_cache,
 		 NULL );
 	}
 	return( -1 );
