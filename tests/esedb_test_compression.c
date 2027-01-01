@@ -1450,6 +1450,132 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the string functions with compressed data that cannot be decompressed
+ * Returns 1 if successful or 0 if not
+ */
+int esedb_test_compression_invalid_data(
+     void )
+{
+	/* 7-bit compressed data of only the leading byte, which has no uncompressed data
+	 */
+	uint8_t empty_data[ 1 ] = { 0x00 };
+
+	/* 7-bit compressed data with bits that remain after the last character
+	 */
+	uint8_t remainder_data[ 2 ] = { 0x10, 0xff };
+
+	/* LZXPRESS compressed data without the uncompressed data size
+	 */
+	uint8_t lzxpress_data[ 2 ] = { 0x18, 0x02 };
+
+	uint16_t utf16_string[ 16 ];
+	uint8_t utf8_string[ 16 ];
+
+	uint8_t *compressed_data[ 3 ]    = { NULL, NULL, NULL };
+	size_t compressed_data_size[ 3 ] = { 1, 2, 2 };
+	libcerror_error_t *error         = NULL;
+	size_t string_size               = 7;
+	int data_index                   = 0;
+	int result                       = 0;
+
+	compressed_data[ 0 ] = empty_data;
+	compressed_data[ 1 ] = remainder_data;
+	compressed_data[ 2 ] = lzxpress_data;
+
+	for( data_index = 0;
+	     data_index < 3;
+	     data_index++ )
+	{
+		result = libesedb_compression_get_utf8_string_size(
+		          compressed_data[ data_index ],
+		          compressed_data_size[ data_index ],
+		          &string_size,
+		          &error );
+
+		ESEDB_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		ESEDB_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+
+		result = libesedb_compression_get_utf16_string_size(
+		          compressed_data[ data_index ],
+		          compressed_data_size[ data_index ],
+		          &string_size,
+		          &error );
+
+		ESEDB_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		ESEDB_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+
+		ESEDB_TEST_ASSERT_EQUAL_SIZE(
+		 "string_size",
+		 string_size,
+		 (size_t) 7 );
+
+		result = libesedb_compression_copy_to_utf8_string(
+		          compressed_data[ data_index ],
+		          compressed_data_size[ data_index ],
+		          utf8_string,
+		          16,
+		          &error );
+
+		ESEDB_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		ESEDB_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+
+		result = libesedb_compression_copy_to_utf16_string(
+		          compressed_data[ data_index ],
+		          compressed_data_size[ data_index ],
+		          utf16_string,
+		          16,
+		          &error );
+
+		ESEDB_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		ESEDB_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBESEDB_DLL_IMPORT ) */
 
 /* The main program
@@ -1508,6 +1634,10 @@ int main(
 	ESEDB_TEST_RUN(
 	 "libesedb_compression_copy_to_utf16_string",
 	 esedb_test_compression_copy_to_utf16_string );
+
+	ESEDB_TEST_RUN(
+	 "libesedb_compression string functions with invalid data",
+	 esedb_test_compression_invalid_data );
 
 #endif /* defined( __GNUC__ ) && !defined( LIBESEDB_DLL_IMPORT ) */
 

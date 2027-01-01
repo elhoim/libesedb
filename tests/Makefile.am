@@ -48,6 +48,7 @@ check_PROGRAMS = \
 	esedb_test_column \
 	esedb_test_column_type \
 	esedb_test_compression \
+	esedb_test_create_database_image \
 	esedb_test_data_definition \
 	esedb_test_data_segment \
 	esedb_test_database \
@@ -55,6 +56,7 @@ check_PROGRAMS = \
 	esedb_test_error \
 	esedb_test_file \
 	esedb_test_file_header \
+	esedb_test_file_image \
 	esedb_test_index \
 	esedb_test_io_handle \
 	esedb_test_lcid \
@@ -224,6 +226,10 @@ esedb_test_compression_LDADD = \
 	../libesedb/libesedb.la \
 	@LIBCERROR_LIBADD@
 
+esedb_test_create_database_image_SOURCES = \
+	esedb_test_create_database_image.c \
+	esedb_test_database_image.c esedb_test_database_image.h
+
 esedb_test_data_definition_SOURCES = \
 	esedb_test_data_definition.c \
 	esedb_test_functions.c esedb_test_functions.h \
@@ -380,6 +386,32 @@ esedb_test_file_header_LDADD = \
 	@LIBCDATA_LIBADD@ \
 	../libesedb/libesedb.la \
 	@LIBCERROR_LIBADD@
+
+esedb_test_file_image_SOURCES = \
+	esedb_test_database_image.c esedb_test_database_image.h \
+	esedb_test_file_image.c \
+	esedb_test_functions.c esedb_test_functions.h \
+	esedb_test_libbfio.h \
+	esedb_test_libcdata.h \
+	esedb_test_libcerror.h \
+	esedb_test_libesedb.h \
+	esedb_test_macros.h \
+	esedb_test_memory.c esedb_test_memory.h \
+	esedb_test_unused.h
+
+esedb_test_file_image_LDADD = \
+	@LIBBFIO_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
+	../libesedb/libesedb.la \
+	@LIBCTHREADS_LIBADD@ \
+	@LIBCERROR_LIBADD@ \
+	@PTHREAD_LIBADD@
 
 esedb_test_index_SOURCES = \
 	esedb_test_functions.c esedb_test_functions.h \
@@ -837,10 +869,14 @@ esedb_test_tools_export_handle_SOURCES = \
 	../esedbtools/windows_search.c ../esedbtools/windows_search.h \
 	../esedbtools/windows_search_compression.c ../esedbtools/windows_search_compression.h \
 	../esedbtools/windows_security.c ../esedbtools/windows_security.h \
+	esedb_test_database_image.c esedb_test_database_image.h \
+	esedb_test_function_hooks.c esedb_test_function_hooks.h \
 	esedb_test_functions.c esedb_test_functions.h \
 	esedb_test_libbfio.h \
+	esedb_test_libcdata.h \
 	esedb_test_libcerror.h \
 	esedb_test_libclocale.h \
+	esedb_test_libcnotify.h \
 	esedb_test_libesedb.h \
 	esedb_test_libfcache.h \
 	esedb_test_libfdata.h \
@@ -883,16 +919,34 @@ esedb_test_tools_getopt_LDADD = \
 
 esedb_test_tools_info_handle_SOURCES = \
 	../esedbtools/info_handle.c ../esedbtools/info_handle.h \
+	esedb_test_database_image.c esedb_test_database_image.h \
+	esedb_test_functions.c esedb_test_functions.h \
+	esedb_test_libbfio.h \
+	esedb_test_libcdata.h \
 	esedb_test_libcerror.h \
 	esedb_test_libclocale.h \
+	esedb_test_libesedb.h \
 	esedb_test_macros.h \
 	esedb_test_memory.c esedb_test_memory.h \
 	esedb_test_tools_info_handle.c \
 	esedb_test_unused.h
 
 esedb_test_tools_info_handle_LDADD = \
+	@LIBFMAPI_LIBADD@ \
+	@LIBFVALUE_LIBADD@ \
+	@LIBFWNT_LIBADD@ \
+	@LIBFGUID_LIBADD@ \
 	@LIBFDATETIME_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
 	@LIBCLOCALE_LIBADD@ \
+	@LIBBFIO_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
+	@LIBFCACHE_LIBADD@ \
+	@LIBFDATA_LIBADD@ \
 	../libesedb/libesedb.la \
 	@LIBCERROR_LIBADD@
 

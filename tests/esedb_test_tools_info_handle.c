@@ -30,14 +30,20 @@
 #include <stdlib.h>
 #endif
 
+#include "esedb_test_database_image.h"
+#include "esedb_test_functions.h"
+#include "esedb_test_libbfio.h"
+#include "esedb_test_libcdata.h"
 #include "esedb_test_libcerror.h"
 #include "esedb_test_libclocale.h"
+#include "esedb_test_libesedb.h"
 #include "esedb_test_macros.h"
 #include "esedb_test_memory.h"
 #include "esedb_test_unused.h"
 
 #include "../esedbtools/info_handle.h"
 
+#include "../libesedb/libesedb_catalog.h"
 #include "../libesedb/libesedb_catalog_definition.h"
 #include "../libesedb/libesedb_column.h"
 #include "../libesedb/libesedb_definitions.h"
@@ -45,6 +51,18 @@
 #include "../libesedb/libesedb_index.h"
 #include "../libesedb/libesedb_io_handle.h"
 #include "../libesedb/libesedb_table.h"
+#include "../libesedb/libesedb_table_definition.h"
+
+#if !defined( LIBESEDB_HAVE_BFIO )
+
+LIBESEDB_EXTERN \
+int libesedb_file_open_file_io_handle(
+     libesedb_file_t *file,
+     libbfio_handle_t *file_io_handle,
+     int access_flags,
+     libesedb_error_t **error );
+
+#endif /* !defined( LIBESEDB_HAVE_BFIO ) */
 
 /* Catalog definition: MSysObjects with name
  */
@@ -3251,6 +3269,561 @@ on_error:
 
 #endif /* defined( __GNUC__ ) && !defined( LIBESEDB_DLL_IMPORT ) */
 
+uint8_t esedb_test_tools_info_handle_database_image[ 4096 * ESEDB_TEST_DATABASE_IMAGE_NUMBER_OF_PAGES ];
+
+/* Prints the information of the database image
+ * Returns the result of info_handle_file_fprint, -2 if the file could not be opened
+ * or -3 if printing failed without an error
+ */
+int esedb_test_tools_info_handle_print_image(
+     info_handle_t *info_handle,
+     libbfio_handle_t *file_io_handle )
+{
+	libcerror_error_t *error = NULL;
+	int result               = 0;
+
+	if( libesedb_file_open_file_io_handle(
+	     info_handle->input_file,
+	     file_io_handle,
+	     LIBESEDB_OPEN_READ,
+	     &error ) != 1 )
+	{
+		result = -2;
+	}
+	else
+	{
+		result = info_handle_file_fprint(
+		          info_handle,
+		          &error );
+
+		if( ( result == -1 )
+		 && ( error == NULL ) )
+		{
+			result = -3;
+		}
+		libesedb_file_close(
+		 info_handle->input_file,
+		 NULL );
+	}
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( result );
+}
+
+/* Tests the info_handle_file_fprint function with a synthetic database image
+ * Returns 1 if successful or 0 if not
+ */
+int esedb_test_tools_info_handle_file_fprint_image(
+     void )
+{
+	static const char *expected_strings[ 6 ] = {
+		"Table: 1\t\t\tMain (10)", "Number of columns:\t20", "\t20\t260\tLongText\t",
+		"\tIndex: 2\t\tByIdAgain (15)", "Template", "Derived" };
+
+	char output[ 16384 ];
+
+	libbfio_handle_t *file_io_handle = NULL;
+	libcerror_error_t *error         = NULL;
+	info_handle_t *info_handle       = NULL;
+	FILE *notify_stream              = NULL;
+	size_t read_count                = 0;
+	int result                       = 0;
+	int string_index                 = 0;
+
+#if defined( HAVE_ESEDB_TEST_MEMORY )
+	int *attempts_before_fail[ 4 ]   = {
+		&esedb_test_malloc_attempts_before_fail, &esedb_test_memset_attempts_before_fail,
+		&esedb_test_memcpy_attempts_before_fail, &esedb_test_realloc_attempts_before_fail };
+
+	int attempt           = 0;
+	int failure_triggered = 0;
+	int function_index    = 0;
+#endif
+
+	result = esedb_test_database_image_build(
+	          esedb_test_tools_info_handle_database_image,
+	          sizeof( esedb_test_tools_info_handle_database_image ),
+	          4096,
+	          0x11 );
+
+	ESEDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = esedb_test_open_file_io_handle(
+	          &file_io_handle,
+	          esedb_test_tools_info_handle_database_image,
+	          sizeof( esedb_test_tools_info_handle_database_image ),
+	          &error );
+
+	ESEDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = info_handle_initialize(
+	          &info_handle,
+	          &error );
+
+	ESEDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	notify_stream = tmpfile();
+
+	ESEDB_TEST_ASSERT_IS_NOT_NULL(
+	 "notify_stream",
+	 notify_stream );
+
+	info_handle->notify_stream = notify_stream;
+
+	result = esedb_test_tools_info_handle_print_image(
+	          info_handle,
+	          file_io_handle );
+
+	ESEDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	rewind(
+	 notify_stream );
+
+	read_count = file_stream_read(
+	              notify_stream,
+	              output,
+	              sizeof( output ) - 1 );
+
+	output[ read_count ] = 0;
+
+	for( string_index = 0;
+	     string_index < 6;
+	     string_index++ )
+	{
+		ESEDB_TEST_ASSERT_IS_NOT_NULL(
+		 expected_strings[ string_index ],
+		 strstr( output, expected_strings[ string_index ] ) );
+	}
+#if defined( HAVE_ESEDB_TEST_MEMORY )
+
+	for( function_index = 0;
+	     function_index < 4;
+	     function_index++ )
+	{
+		for( attempt = 0;
+		     attempt < 100000;
+		     attempt++ )
+		{
+			rewind(
+			 notify_stream );
+
+			*( attempts_before_fail[ function_index ] ) = attempt;
+
+			result = esedb_test_tools_info_handle_print_image(
+			          info_handle,
+			          file_io_handle );
+
+			failure_triggered                           = ( *( attempts_before_fail[ function_index ] ) == -1 );
+			*( attempts_before_fail[ function_index ] ) = -1;
+
+			if( failure_triggered == 0 )
+			{
+				break;
+			}
+			ESEDB_TEST_ASSERT_NOT_EQUAL_INT(
+			 "result",
+			 result,
+			 0 );
+
+			ESEDB_TEST_ASSERT_NOT_EQUAL_INT(
+			 "result",
+			 result,
+			 -3 );
+		}
+		ESEDB_TEST_ASSERT_LESS_THAN_INT(
+		 "attempt",
+		 attempt,
+		 100000 );
+	}
+#endif /* defined( HAVE_ESEDB_TEST_MEMORY ) */
+
+	result = file_stream_close(
+	          notify_stream );
+
+	notify_stream = NULL;
+
+	ESEDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	result = info_handle_free(
+	          &info_handle,
+	          &error );
+
+	ESEDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = esedb_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	ESEDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	return( 1 );
+
+on_error:
+#if defined( HAVE_ESEDB_TEST_MEMORY )
+	for( function_index = 0;
+	     function_index < 4;
+	     function_index++ )
+	{
+		*( attempts_before_fail[ function_index ] ) = -1;
+	}
+#endif
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( notify_stream != NULL )
+	{
+		file_stream_close(
+		 notify_stream );
+	}
+	if( info_handle != NULL )
+	{
+		info_handle_free(
+		 &info_handle,
+		 NULL );
+	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
+#if defined( __GNUC__ ) && !defined( LIBESEDB_DLL_IMPORT )
+
+/* Tests the print functions with objects that cannot be read
+ * Returns 1 if successful or 0 if not
+ */
+int esedb_test_tools_info_handle_print_broken_objects(
+     void )
+{
+	libcdata_array_t *definition_arrays[ 2 ];
+	void *pointer_references[ 7 ];
+
+	libbfio_handle_t *file_io_handle          = NULL;
+	libcerror_error_t *error                  = NULL;
+	libesedb_internal_file_t *internal_file   = NULL;
+	libesedb_internal_table_t *internal_table = NULL;
+	libesedb_table_t *table                   = NULL;
+	info_handle_t *info_handle                = NULL;
+	intptr_t *replacement                     = NULL;
+	intptr_t *saved_value                     = NULL;
+	FILE *notify_stream                       = NULL;
+	int array_index                           = 0;
+	int entry_index                           = 0;
+	int number_of_entries                     = 0;
+	int pointer_index                         = 0;
+	int result                                = 0;
+
+	result = esedb_test_database_image_build(
+	          esedb_test_tools_info_handle_database_image,
+	          sizeof( esedb_test_tools_info_handle_database_image ),
+	          4096,
+	          0x11 );
+
+	ESEDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = esedb_test_open_file_io_handle(
+	          &file_io_handle,
+	          esedb_test_tools_info_handle_database_image,
+	          sizeof( esedb_test_tools_info_handle_database_image ),
+	          &error );
+
+	ESEDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = info_handle_initialize(
+	          &info_handle,
+	          &error );
+
+	ESEDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	notify_stream = tmpfile();
+
+	ESEDB_TEST_ASSERT_IS_NOT_NULL(
+	 "notify_stream",
+	 notify_stream );
+
+	info_handle->notify_stream = notify_stream;
+
+	result = libesedb_file_open_file_io_handle(
+	          info_handle->input_file,
+	          file_io_handle,
+	          LIBESEDB_OPEN_READ,
+	          &error );
+
+	ESEDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libesedb_file_get_table(
+	          info_handle->input_file,
+	          0,
+	          &table,
+	          &error );
+
+	ESEDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	internal_file  = (libesedb_internal_file_t *) info_handle->input_file;
+	internal_table = (libesedb_internal_table_t *) table;
+
+	/* Remove one pointer at a time, the last 2 are only used to print the file
+	 */
+	pointer_references[ 0 ] = &( internal_table->table_definition );
+	pointer_references[ 1 ] = &( internal_table->table_definition->table_catalog_definition );
+	pointer_references[ 2 ] = &( internal_table->table_definition->column_catalog_definition_array );
+	pointer_references[ 3 ] = &( internal_table->table_definition->index_catalog_definition_array );
+	pointer_references[ 4 ] = &( internal_table->io_handle );
+	pointer_references[ 5 ] = &( internal_file->io_handle );
+	pointer_references[ 6 ] = &( internal_file->catalog->table_definition_array );
+
+	for( pointer_index = 0;
+	     pointer_index < 7;
+	     pointer_index++ )
+	{
+		(void) memory_copy(
+		        &saved_value,
+		        pointer_references[ pointer_index ],
+		        sizeof( intptr_t * ) );
+
+		(void) memory_copy(
+		        pointer_references[ pointer_index ],
+		        &replacement,
+		        sizeof( intptr_t * ) );
+
+		if( pointer_index < 5 )
+		{
+			result = info_handle_table_fprint(
+			          info_handle,
+			          0,
+			          table,
+			          &error );
+		}
+		else
+		{
+			result = info_handle_file_fprint(
+			          info_handle,
+			          &error );
+		}
+		(void) memory_copy(
+		        pointer_references[ pointer_index ],
+		        &saved_value,
+		        sizeof( intptr_t * ) );
+
+		ESEDB_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		ESEDB_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	/* Remove one column or index definition at a time
+	 */
+	definition_arrays[ 0 ] = internal_table->table_definition->column_catalog_definition_array;
+	definition_arrays[ 1 ] = internal_table->table_definition->index_catalog_definition_array;
+
+	for( array_index = 0;
+	     array_index < 2;
+	     array_index++ )
+	{
+		result = libcdata_array_get_number_of_entries(
+		          definition_arrays[ array_index ],
+		          &number_of_entries,
+		          &error );
+
+		ESEDB_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		for( entry_index = 0;
+		     entry_index < number_of_entries;
+		     entry_index++ )
+		{
+			result = libcdata_array_get_entry_by_index(
+			          definition_arrays[ array_index ],
+			          entry_index,
+			          &saved_value,
+			          &error );
+
+			ESEDB_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+
+			result = libcdata_array_set_entry_by_index(
+			          definition_arrays[ array_index ],
+			          entry_index,
+			          NULL,
+			          &error );
+
+			ESEDB_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+
+			result = info_handle_table_fprint(
+			          info_handle,
+			          0,
+			          table,
+			          &error );
+
+			(void) libcdata_array_set_entry_by_index(
+			        definition_arrays[ array_index ],
+			        entry_index,
+			        saved_value,
+			        NULL );
+
+			ESEDB_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			ESEDB_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+	}
+	/* The restored objects can be printed
+	 */
+	result = info_handle_file_fprint(
+	          info_handle,
+	          &error );
+
+	ESEDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libesedb_table_free(
+	          &table,
+	          &error );
+
+	ESEDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libesedb_file_close(
+	          info_handle->input_file,
+	          &error );
+
+	ESEDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	result = file_stream_close(
+	          notify_stream );
+
+	notify_stream = NULL;
+
+	ESEDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	result = info_handle_free(
+	          &info_handle,
+	          &error );
+
+	ESEDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = esedb_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	ESEDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( table != NULL )
+	{
+		libesedb_table_free(
+		 &table,
+		 NULL );
+	}
+	if( info_handle != NULL )
+	{
+		info_handle_free(
+		 &info_handle,
+		 NULL );
+	}
+	if( notify_stream != NULL )
+	{
+		file_stream_close(
+		 notify_stream );
+	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
+#endif /* defined( __GNUC__ ) && !defined( LIBESEDB_DLL_IMPORT ) */
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -3333,6 +3906,18 @@ int main(
 	ESEDB_TEST_RUN(
 	 "info_handle_file_fprint",
 	 esedb_test_tools_info_handle_file_fprint );
+
+	ESEDB_TEST_RUN(
+	 "info_handle_file_fprint with database image",
+	 esedb_test_tools_info_handle_file_fprint_image );
+
+#if defined( __GNUC__ ) && !defined( LIBESEDB_DLL_IMPORT )
+
+	ESEDB_TEST_RUN(
+	 "info_handle print functions with unreadable objects",
+	 esedb_test_tools_info_handle_print_broken_objects );
+
+#endif /* defined( __GNUC__ ) && !defined( LIBESEDB_DLL_IMPORT ) */
 
 	return( EXIT_SUCCESS );
 
