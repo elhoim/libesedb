@@ -167,6 +167,7 @@ int libesedb_page_tree_get_leaf_value_by_index_from_page(
      int leaf_value_index,
      libesedb_data_definition_t **data_definition,
      int *current_leaf_value_index,
+     uint32_t *number_of_pages_read,
      int recursion_depth,
      libcerror_error_t **error );
 
@@ -183,6 +184,7 @@ int libesedb_page_tree_get_leaf_value_by_key_from_page(
      libesedb_page_t *page,
      libesedb_page_tree_key_t *leaf_value_key,
      libesedb_data_definition_t **data_definition,
+     uint32_t *number_of_pages_read,
      int recursion_depth,
      libcerror_error_t **error );
 
