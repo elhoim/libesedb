@@ -114,7 +114,7 @@ int esedb_test_file_image_read_long_value(
 	uint8_t data[ 64 ];
 
 	size64_t data_size     = 0;
-	size64_t segment_size  = 0;
+	size_t segment_size    = 0;
 	size_t string_size     = 0;
 	int number_of_segments = 0;
 	int result             = 0;
@@ -173,13 +173,13 @@ int esedb_test_file_image_read_long_value(
 		  long_value,
 		  segment_index,
 		  data,
-		  (size_t) segment_size,
+		  segment_size,
 		  error ) );
 
 		esedb_test_file_image_digest(
 		 digest,
 		 data,
-		 (size_t) segment_size );
+		 segment_size );
 	}
 	/* Only a long value of a text column can be read as a string
 	 */
@@ -4988,14 +4988,14 @@ int esedb_test_file_image_unreadable_long_and_multi_value(
 
 	uint8_t data[ 64 ];
 
-	libcerror_error_t *error   = NULL;
-	intptr_t *saved_pointer    = NULL;
-	void *pointer_reference    = NULL;
-	size64_t data_segment_size = 7;
-	size_t data_size           = 7;
-	uint32_t column_type       = 7;
-	int number_of_segments     = 7;
-	int result                 = 0;
+	libcerror_error_t *error = NULL;
+	intptr_t *saved_pointer  = NULL;
+	void *pointer_reference  = NULL;
+	size_t data_segment_size = 7;
+	size_t data_size         = 7;
+	uint32_t column_type     = 7;
+	int number_of_segments   = 7;
+	int result               = 0;
 
 	result = esedb_test_file_image_objects_open(
 	          &objects,
