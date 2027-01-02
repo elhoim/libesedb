@@ -9,6 +9,7 @@ MSVSCPP_FILES = \
 	esedb_test_column/esedb_test_column.vcproj \
 	esedb_test_column_type/esedb_test_column_type.vcproj \
 	esedb_test_compression/esedb_test_compression.vcproj \
+	esedb_test_create_database_image/esedb_test_create_database_image.vcproj \
 	esedb_test_data_definition/esedb_test_data_definition.vcproj \
 	esedb_test_data_segment/esedb_test_data_segment.vcproj \
 	esedb_test_database/esedb_test_database.vcproj \
@@ -16,6 +17,7 @@ MSVSCPP_FILES = \
 	esedb_test_error/esedb_test_error.vcproj \
 	esedb_test_file/esedb_test_file.vcproj \
 	esedb_test_file_header/esedb_test_file_header.vcproj \
+	esedb_test_file_image/esedb_test_file_image.vcproj \
 	esedb_test_index/esedb_test_index.vcproj \
 	esedb_test_io_handle/esedb_test_io_handle.vcproj \
 	esedb_test_lcid/esedb_test_lcid.vcproj \

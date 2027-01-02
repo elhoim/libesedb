@@ -284,6 +284,210 @@ RUN_TEST_BINARIES(
   [SKIP_TOOLS_TESTS],
   [tools_database_types tools_exchange tools_export_handle tools_getopt tools_info_handle tools_log_handle tools_output tools_signal tools_srumdb tools_system_string tools_webcache tools_windows_search tools_windows_search_compression tools_windows_security])
 
+AT_SETUP([esedbinfo options without end-to-end input])
+
+AT_SKIP_IF([test -n "${SKIP_TOOLS_TESTS}"])
+
+AT_CHECK(
+  [ath_fn_run_esedbtools_binary esedbinfo -h],
+  [0],
+  [ignore],
+  [ignore])
+
+AT_CHECK(
+  [ath_fn_run_esedbtools_binary esedbinfo -V],
+  [0],
+  [ignore],
+  [ignore])
+
+AT_CHECK(
+  [ath_fn_run_esedbtools_binary esedbinfo -Z],
+  [1],
+  [ignore],
+  [ignore])
+
+AT_CHECK(
+  [ath_fn_run_esedbtools_binary esedbinfo],
+  [1],
+  [ignore],
+  [ignore])
+
+AT_CHECK(
+  [ath_fn_run_esedbtools_binary esedbinfo non_existent_file.edb],
+  [1],
+  [ignore],
+  [ignore])
+
+AT_CLEANUP
+
+AT_SETUP([esedbinfo with a synthetic database])
+
+AT_SKIP_IF([test -n "${SKIP_TOOLS_TESTS}"])
+
+AT_CHECK(
+  [ath_fn_run_test_binary esedb_test_create_database_image image.edb],
+  [0],
+  [ignore],
+  [ignore])
+
+AT_CHECK(
+  [ath_fn_run_esedbtools_binary esedbinfo -v image.edb > stdout.log],
+  [0],
+  [ignore],
+  [ignore])
+
+AT_CHECK(
+  [grep "Main (10)" stdout.log],
+  [0],
+  [ignore],
+  [ignore])
+
+AT_CHECK(
+  [grep "ByIdAgain (15)" stdout.log],
+  [0],
+  [ignore],
+  [ignore])
+
+AT_CHECK(
+  [grep "Derived (21)" stdout.log],
+  [0],
+  [ignore],
+  [ignore])
+
+AT_CLEANUP
+
+AT_SETUP([esedbexport options without end-to-end input])
+
+AT_SKIP_IF([test -n "${SKIP_TOOLS_TESTS}"])
+
+AT_CHECK(
+  [ath_fn_run_esedbtools_binary esedbexport -h],
+  [0],
+  [ignore],
+  [ignore])
+
+AT_CHECK(
+  [ath_fn_run_esedbtools_binary esedbexport -V],
+  [0],
+  [ignore],
+  [ignore])
+
+AT_CHECK(
+  [ath_fn_run_esedbtools_binary esedbexport -Z],
+  [1],
+  [ignore],
+  [ignore])
+
+AT_CHECK(
+  [ath_fn_run_esedbtools_binary esedbexport],
+  [1],
+  [ignore],
+  [ignore])
+
+AT_CHECK(
+  [ath_fn_run_esedbtools_binary esedbexport non_existent_file.edb],
+  [1],
+  [ignore],
+  [ignore])
+
+AT_CHECK(
+  [mkdir existing.export && ath_fn_run_esedbtools_binary esedbexport -t existing non_existent_file.edb],
+  [1],
+  [ignore],
+  [ignore])
+
+AT_CLEANUP
+
+AT_SETUP([esedbexport with a synthetic database])
+
+AT_SKIP_IF([test -n "${SKIP_TOOLS_TESTS}"])
+
+AT_CHECK(
+  [ath_fn_run_test_binary esedb_test_create_database_image image.edb],
+  [0],
+  [ignore],
+  [ignore])
+
+AT_CHECK(
+  [ath_fn_run_esedbtools_binary esedbexport -v -c windows-1251 -l export.log -m all -t all image.edb],
+  [0],
+  [ignore],
+  [ignore])
+
+AT_CHECK(
+  [grep "seven bits" all.export/Main.0],
+  [0],
+  [ignore],
+  [ignore])
+
+AT_CHECK(
+  [grep "Derived" all.export/Derived.2],
+  [0],
+  [ignore],
+  [ignore])
+
+AT_CHECK(
+  [grep "Created directory" export.log],
+  [0],
+  [ignore],
+  [ignore])
+
+AT_CHECK(
+  [ath_fn_run_esedbtools_binary esedbexport -t table -T Template image.edb],
+  [0],
+  [ignore],
+  [ignore])
+
+AT_CHECK(
+  [test -f table.export/Template.1 && test ! -f table.export/Main.0],
+  [0],
+  [ignore],
+  [ignore])
+
+AT_CHECK(
+  [ath_fn_run_esedbtools_binary esedbexport -t none -T Nope image.edb],
+  [1],
+  [ignore],
+  [ignore])
+
+AT_CHECK(
+  [test ! -d none.export],
+  [0],
+  [ignore],
+  [ignore])
+
+AT_CHECK(
+  [ath_fn_run_esedbtools_binary esedbexport -c bogus -m bogus -t defaults image.edb],
+  [0],
+  [ignore],
+  [ignore])
+
+AT_CHECK(
+  [test -f defaults.export/Main.0],
+  [0],
+  [ignore],
+  [ignore])
+
+AT_CHECK(
+  [ath_fn_run_esedbtools_binary esedbexport image.edb],
+  [0],
+  [ignore],
+  [ignore])
+
+AT_CHECK(
+  [test -f image.edb.export/Main.0],
+  [0],
+  [ignore],
+  [ignore])
+
+AT_CHECK(
+  [ath_fn_run_esedbtools_binary esedbexport -t all image.edb],
+  [1],
+  [ignore],
+  [ignore])
+
+AT_CLEANUP
+
 RUN_TEST_ESEDBTOOL_AND_COMPARE_STDOUT(
   [esedbinfo],
   [esedbinfo],

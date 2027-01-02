@@ -220,6 +220,14 @@
 				>
 			</File>
 			<File
+				RelativePath="..\..\tests\esedb_test_database_image.c"
+				>
+			</File>
+			<File
+				RelativePath="..\..\tests\esedb_test_function_hooks.c"
+				>
+			</File>
+			<File
 				RelativePath="..\..\tests\esedb_test_functions.c"
 				>
 			</File>
@@ -286,6 +294,14 @@
 				>
 			</File>
 			<File
+				RelativePath="..\..\tests\esedb_test_database_image.h"
+				>
+			</File>
+			<File
+				RelativePath="..\..\tests\esedb_test_function_hooks.h"
+				>
+			</File>
+			<File
 				RelativePath="..\..\tests\esedb_test_functions.h"
 				>
 			</File>
@@ -294,11 +310,19 @@
 				>
 			</File>
 			<File
+				RelativePath="..\..\tests\esedb_test_libcdata.h"
+				>
+			</File>
+			<File
 				RelativePath="..\..\tests\esedb_test_libcerror.h"
 				>
 			</File>
 			<File
 				RelativePath="..\..\tests\esedb_test_libclocale.h"
+				>
+			</File>
+			<File
+				RelativePath="..\..\tests\esedb_test_libcnotify.h"
 				>
 			</File>
 			<File

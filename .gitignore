@@ -148,6 +148,7 @@ stamp-h[1-9]
 /tests/esedb_test_column
 /tests/esedb_test_column_type
 /tests/esedb_test_compression
+/tests/esedb_test_create_database_image
 /tests/esedb_test_data_definition
 /tests/esedb_test_data_segment
 /tests/esedb_test_database
@@ -155,6 +156,7 @@ stamp-h[1-9]
 /tests/esedb_test_error
 /tests/esedb_test_file
 /tests/esedb_test_file_header
+/tests/esedb_test_file_image
 /tests/esedb_test_index
 /tests/esedb_test_io_handle
 /tests/esedb_test_lcid

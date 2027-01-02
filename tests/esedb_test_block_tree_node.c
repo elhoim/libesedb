@@ -1442,6 +1442,217 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the block tree node functions with arguments out of bounds and with a node without sub nodes array
+ * Returns 1 if successful or 0 if not
+ */
+int esedb_test_block_tree_node_invalid_values(
+     void )
+{
+	/* A negative offset, a size of 0, an end offset out of bounds and a leaf value size of 0
+	 */
+	off64_t offsets[ 4 ]           = { -1, 0, 1, 0 };
+	size64_t sizes[ 4 ]            = { 16, 0, (size64_t) INT64_MAX, 16 };
+	size64_t leaf_value_sizes[ 4 ] = { 4, 4, 4, 0 };
+
+	libcdata_array_t *sub_nodes_array             = NULL;
+	libcerror_error_t *error                      = NULL;
+	libesedb_block_descriptor_t *block_descriptor = NULL;
+	libesedb_block_tree_node_t *block_tree_node   = NULL;
+	libesedb_block_tree_node_t *sub_node          = NULL;
+	off64_t block_offset                          = 0;
+	int result                                    = 0;
+	int value_index                               = 0;
+
+	for( value_index = 0;
+	     value_index < 4;
+	     value_index++ )
+	{
+		result = libesedb_block_tree_node_initialize(
+		          &block_tree_node,
+		          offsets[ value_index ],
+		          sizes[ value_index ],
+		          leaf_value_sizes[ value_index ],
+		          &error );
+
+		ESEDB_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		ESEDB_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+
+		ESEDB_TEST_ASSERT_IS_NULL(
+		 "block_tree_node",
+		 block_tree_node );
+	}
+	result = libesedb_block_tree_node_initialize(
+	          &block_tree_node,
+	          0,
+	          16,
+	          4,
+	          &error );
+
+	ESEDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	sub_nodes_array = block_tree_node->sub_nodes_array;
+
+	block_tree_node->sub_nodes_array = NULL;
+
+	result = libesedb_block_tree_node_get_leaf_value_at_offset(
+	          block_tree_node,
+	          0,
+	          &block_descriptor,
+	          &block_offset,
+	          &error );
+
+	ESEDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	ESEDB_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	ESEDB_TEST_ASSERT_IS_NULL(
+	 "block_descriptor",
+	 block_descriptor );
+
+	result = libesedb_block_tree_node_set_leaf_value_at_offset(
+	          block_tree_node,
+	          0,
+	          NULL,
+	          &error );
+
+	ESEDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	ESEDB_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	block_tree_node->sub_nodes_array = sub_nodes_array;
+
+	sub_nodes_array = NULL;
+
+	result = libesedb_block_tree_node_free(
+	          &block_tree_node,
+	          NULL,
+	          &error );
+
+	ESEDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libesedb_block_tree_node_initialize(
+	          &block_tree_node,
+	          0,
+	          4096,
+	          4,
+	          &error );
+
+	ESEDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	sub_nodes_array = block_tree_node->sub_nodes_array;
+
+	block_tree_node->sub_nodes_array = NULL;
+
+	result = libesedb_block_tree_node_get_sub_node_at_offset(
+	          block_tree_node,
+	          0,
+	          &sub_node,
+	          &error );
+
+	ESEDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	ESEDB_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	ESEDB_TEST_ASSERT_IS_NULL(
+	 "sub_node",
+	 sub_node );
+
+	result = libesedb_block_tree_node_set_sub_node_at_offset(
+	          block_tree_node,
+	          0,
+	          NULL,
+	          &error );
+
+	ESEDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	ESEDB_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	block_tree_node->sub_nodes_array = sub_nodes_array;
+
+	sub_nodes_array = NULL;
+
+	result = libesedb_block_tree_node_free(
+	          &block_tree_node,
+	          NULL,
+	          &error );
+
+	ESEDB_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( block_tree_node != NULL )
+	{
+		if( sub_nodes_array != NULL )
+		{
+			block_tree_node->sub_nodes_array = sub_nodes_array;
+		}
+		libesedb_block_tree_node_free(
+		 &block_tree_node,
+		 NULL,
+		 NULL );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBESEDB_DLL_IMPORT ) */
 
 /* The main program
@@ -1484,6 +1695,10 @@ int main(
 	ESEDB_TEST_RUN(
 	 "libesedb_block_tree_node_set_sub_node_at_offset",
 	 esedb_test_block_tree_node_set_sub_node_at_offset );
+
+	ESEDB_TEST_RUN(
+	 "libesedb_block_tree_node functions with invalid values",
+	 esedb_test_block_tree_node_invalid_values );
 
 #endif /* defined( __GNUC__ ) && !defined( LIBESEDB_DLL_IMPORT ) */
 
